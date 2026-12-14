@@ -17,7 +17,7 @@ import { ALLE_PLANEETIDS, spelerVan } from './keuzes.js';
 // Welke planeten gaan mee: op de tablet van een kind alleen de eigen plekken (zie zetSpeler).
 export let PLANETEN = [...ALLE_PLANEETIDS];
 
-import { lees, schrijf, heeftGaten, SANDBOX } from './opslag.js';
+import { lees, schrijf, heeftGaten, vulGaten, SANDBOX } from './opslag.js';
 import * as A from './account.js';
 
 // Vingerafdruk: is er sinds de laatste keer bijwerken iets veranderd? 'laatst' (wanneer er voor
@@ -270,8 +270,14 @@ export const wolk = {
     } catch {
       return; // geen internet: gewoon verder met wat er op het apparaat staat
     }
-    const hier = this.pakket(wie);
+    let hier = this.pakket(wie);
     if (wie === 'wensen') return this.voegWensenSamen(doc, hier);
+    // Mist er hier een tekening (kwijt op dit apparaat)? Dan die terughalen uit de wolk, als hij
+    // daar nog in staat. Wat er hier nieuw is, blijft gewoon staan.
+    if (hier && doc?.data && heeftGaten(hier) && vulGaten(hier, doc.data)) {
+      this.zetPakket(wie, hier);
+      hier = this.pakket(wie);
+    }
     const bekend = stand.versies[wie] || 0;
     const veranderdHier = hier && afdruk(hier) !== stand.afdrukken[wie];
     if (!doc) {

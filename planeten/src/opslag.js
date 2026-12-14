@@ -45,22 +45,48 @@ function gebruikteCodes() {
   return codes;
 }
 
-// Hooguit 3 seconden wachten op IndexedDB; daarna gewoon door zonder (nooit een zwart scherm).
+// Op IndexedDB wachten. Een trage tablet die net is opgestart heeft daar soms seconden voor nodig;
+// gaven we het te snel op, dan stonden de wezens er zonder tekening. Daarom ruim wachten, en
+// komt het laden toch pas later binnen, dan meldt opslag.js dat (zie 'planeetmakers-media-laat').
 const binnen = (p, ms) => Promise.race([p, new Promise((_, mis) => setTimeout(() => mis(new Error('te traag')), ms))]);
+export let mediaLaat = false;
+function laadAlles() {
+  return new Promise((ok) => {
+    try {
+      const st = db.transaction(WINKEL).objectStore(WINKEL);
+      // getAll is op Android veel sneller dan stap voor stap met een cursor.
+      const sleutels = st.getAllKeys();
+      const waarden = st.getAll();
+      waarden.onsuccess = () => {
+        const k = sleutels.result || [];
+        (waarden.result || []).forEach((v, i) => k[i] != null && cache.set(k[i], v));
+        ok(true);
+      };
+      waarden.onerror = sleutels.onerror = () => ok(false);
+    } catch {
+      ok(false);
+    }
+  });
+}
 export const mediaKlaar = (async () => {
   if (!('indexedDB' in window)) return;
+  let geladen;
   try {
-    db = await binnen(openDb(), 3000);
-    await binnen(new Promise((ok) => {
-      const req = db.transaction(WINKEL).objectStore(WINKEL).openCursor();
-      req.onsuccess = () => {
-        const c = req.result;
-        if (!c) return ok();
-        cache.set(c.key, c.value);
-        c.continue();
-      };
-      req.onerror = () => ok();
-    }), 8000);
+    db = await binnen(openDb(), 20000);
+    geladen = laadAlles();
+    if (!(await binnen(geladen, 25000))) return; // lezen lukte niet: niets opruimen
+  } catch {
+    if (geladen) {
+      // Te traag, maar wel bezig: als het toch binnenkomt, de app laten weten dat de plaatjes er zijn.
+      geladen.then((ok) => {
+        if (!ok) return;
+        mediaLaat = true;
+        window.dispatchEvent(new Event('planeetmakers-media-laat'));
+      });
+    } else db = null;
+    return;
+  }
+  try {
     // Opruimen: plaatjes waar niets meer naar verwijst (weggegooide wezens van lang geleden).
     const nodig = gebruikteCodes();
     const weg = [...cache.keys()].filter((c) => !nodig.has(c));
@@ -72,9 +98,7 @@ export const mediaKlaar = (async () => {
       }
     }
   } catch {
-    // Lukt het niet (op tijd), dan alles zoals vroeger in localStorage. Er wordt dan ook niets
-    // opgeruimd, dus er raakt niets kwijt.
-    db = null;
+    // Opruimen mislukt: geeft niet, dan blijft er gewoon wat extra bewaard.
   }
 })();
 
@@ -148,6 +172,38 @@ export function heeftGaten(v) {
   if (Array.isArray(v)) return v.some(heeftGaten);
   if (v && typeof v === 'object') return Object.values(v).some(heeftGaten);
   return false;
+}
+
+// Gaten vullen met de plaatjes uit een andere kopie van dezelfde planeet (uit de wolk). Elke
+// verwijzing 'm:<code>' is de vingerafdruk van het plaatje zelf, dus het juiste plaatje is
+// precies te herkennen. Geeft terug hoeveel gaten er gevuld zijn.
+export function vulGaten(doel, bron) {
+  const plaatjes = new Map();
+  const verzamel = (v) => {
+    if (typeof v === 'string') {
+      if (v.length > GROOT && v.startsWith('data:')) plaatjes.set(code(v), v);
+    } else if (Array.isArray(v)) v.forEach(verzamel);
+    else if (v && typeof v === 'object') Object.values(v).forEach(verzamel);
+  };
+  verzamel(bron);
+  let n = 0;
+  const vul = (v) => {
+    if (typeof v === 'string') {
+      if (v.startsWith('m:') && v.length < 40 && plaatjes.has(v.slice(2))) {
+        n++;
+        return plaatjes.get(v.slice(2));
+      }
+      return v;
+    }
+    if (Array.isArray(v)) return v.map(vul);
+    if (v && typeof v === 'object') {
+      for (const k of Object.keys(v)) v[k] = vul(v[k]);
+      return v;
+    }
+    return v;
+  };
+  vul(doel);
+  return n;
 }
 
 export function lees(naam, standaard) {

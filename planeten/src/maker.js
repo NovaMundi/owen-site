@@ -17,7 +17,7 @@ import { BeschavingLaag } from './leven/beeld.js';
 import { TECH, FASEN, OMDAT, meervoud, techNaam, snelBezig } from './leven/sim.js';
 import { plaatjeVoorNieuweSoort } from './leven/afbeelding.js';
 import * as K from './keuzes.js';
-import { lees, schrijf, mediaKlaar, SANDBOX } from './opslag.js';
+import { lees, schrijf, mediaKlaar, heeftGaten, SANDBOX } from './opslag.js';
 import { icoon, techIcoon } from './iconen.js';
 import { geschiedenisGrafiek } from './grafiek.js';
 import { openKiezen } from './kiezen.js';
@@ -34,6 +34,16 @@ const WENSEN = 'planeetmakers-wensen-v1';
 const FOTOS = 'planeetmakers-fotos-v1';
 // Plaatjes en geluiden staan in IndexedDB (zie opslag.js): eerst die inladen.
 await mediaKlaar;
+// Waren de plaatjes te traag (trage tablet net opgestart) en komen ze nu alsnog binnen? Dan één
+// keer opnieuw laden, zodat de wezens hun tekening terugkrijgen.
+window.addEventListener('planeetmakers-media-laat', () => {
+  if (!heeftGaten(planeten) && !heeftGaten(fotos)) return; // niets te zien gemist
+  try {
+    if (sessionStorage.getItem('planeetmakers-media-herladen')) return;
+    sessionStorage.setItem('planeetmakers-media-herladen', '1');
+  } catch {}
+  location.reload();
+});
 const planeten = lees(OPSLAG, {});
 const fotos = lees(FOTOS, {});
 
