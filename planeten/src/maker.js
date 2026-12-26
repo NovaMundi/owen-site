@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Planeet, KAAL, uiterlijk, vulAan, PADDENSTOEL_ROOD } from './planeet.js';
 import { geluid } from './geluid.js';
 import { stem } from './stem.js';
@@ -91,7 +92,7 @@ scene.add(maakSterren());
 
 // Zachte gloed op alles wat licht geeft: lava, dampkring, sterrenstof, vuurwerk.
 const composer = new EffectComposer(renderer);
-const bloei = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.45, 0.9);
+const bloei = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.45, 0.9);
 scene.add(new THREE.HemisphereLight('#9fb8ff', '#2a2230', 0.6));
 const zon = new THREE.DirectionalLight('#fff4e0', 3.2);
 scene.add(zon);
@@ -102,6 +103,31 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.001, 200);
 camera.position.set(0, 0.6, 4.4);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(bloei);
+// Kleur-grading, zoals bij een film: iets rijkere kleuren, koele schaduwen, warm licht en een
+// zacht donkerder randje rond het beeld. Eén goedkope stap over het hele scherm.
+const grading = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, verzadiging: { value: 1.12 }, rand: { value: 0.28 } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float verzadiging;
+    uniform float rand;
+    varying vec2 vUv;
+    void main() {
+      vec4 t = texture2D(tDiffuse, vUv);
+      vec3 c = t.rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l), c, verzadiging);
+      float licht = smoothstep(0.05, 0.9, l);
+      c *= mix(vec3(0.95, 0.99, 1.07), vec3(1.05, 1.0, 0.94), licht);
+      vec2 d = vUv - 0.5;
+      c *= 1.0 - rand * smoothstep(0.35, 0.85, length(d * vec2(1.25, 1.0)));
+      gl_FragColor = vec4(c, t.a);
+    }`,
+});
+composer.addPass(grading);
 composer.addPass(new OutputPass());
 
 const controls = new OrbitControls(camera, doek);

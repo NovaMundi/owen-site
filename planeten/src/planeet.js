@@ -118,6 +118,7 @@ varying vec3 vPos;
 float gDetailH = 0.0;
 float gDichtbij = 0.0;
 float gMidH = 0.0;
+float gRuw = 0.92;
 float gMidden = 0.0;
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -136,9 +137,14 @@ const GROND_DETAIL_KLEUR = `
   float afst = length(vViewPosition) / uSchaal;
   gDichtbij = 1.0 - smoothstep(0.035, 0.42, afst);
   vec3 p = vPos;
+  // Onder water geen gras-, zand- of rotsstructuur: de zeebodem blijft glad, anders lijkt het water
+  // dezelfde structuur te hebben als het land.
+  float opLand = uZee > 0.0 ? smoothstep(-0.0015, 0.0004, length(vPos) - uZee) : 1.0;
+  gDichtbij *= opLand;
   // Middenafstand: echte textuur (gras, zand, rots; zie kunst/beeld/grond.webp), van drie kanten
   // op de bol geprojecteerd. Alleen de kanten die er echt toe doen worden opgezocht.
-  gMidden = (1.0 - smoothstep(0.45, 2.4, afst)) * uMidden;
+  gMidden = (1.0 - smoothstep(0.45, 2.4, afst)) * uMidden * opLand;
+  gRuw = mix(0.92, 0.5, max(vBodem.z, sneeuw)) - 0.06 * vBodem.y;
   if (gMidden > 0.001) {
     vec3 an = abs(normalize(p));
     an = an * an * an * an;
@@ -197,7 +203,9 @@ const GROND_DETAIL_KLEUR = `
       vec3 ondiep = mix(uWater, vec3(0.45, 0.95, 0.88), 0.45) * 1.15;
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(ondiep, uWater * 0.32, diep), 0.55 + 0.4 * diep);
     }
-    diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(0.0012, 0.0, boven) * step(0.0, boven);
+    float nat = smoothstep(0.0012, 0.0, boven) * step(0.0, boven);
+    diffuseColor.rgb *= 1.0 - 0.28 * nat;
+    gRuw = mix(gRuw, 0.25, nat); // nat zand vlak bij het water glimt
     float golf = sin(uTijd * 1.3 + ruis3(p * 60.0) * 6.0) * 0.0004;
     float band = smoothstep(-0.0026, -0.0006, boven + golf) * step(boven, 0.0);
     float schuim = band * smoothstep(0.35, 0.75, ruis3(p * 420.0 + vec3(uTijd * 0.25)));
@@ -225,6 +233,16 @@ const GROND_DETAIL_NORMAAL = `
 }`;
 
 const kleur = (hex) => new THREE.Color(hex);
+// De nevel uit de achtergrond, om in het water te weerspiegelen.
+let nevelTex = null;
+function nevelTextuur() {
+  if (!nevelTex) {
+    nevelTex = new THREE.TextureLoader().load(new URL('../kunst/beeld/nevel.webp', import.meta.url).href);
+    nevelTex.mapping = THREE.EquirectangularReflectionMapping;
+    nevelTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  return nevelTex;
+}
 // Gras, zand en rots als grijze textuur in één plaatje (R, G, B), gedeeld door alle planeten.
 let grondTex = null;
 function grondTextuur() {
@@ -382,6 +400,7 @@ export class Planeet {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), sneeuw * 0.92);
             ${GROND_DETAIL_KLEUR}`
           )
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRuw;')
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${GROND_DETAIL_NORMAAL}`);
       };
       this.grond = new THREE.Mesh(g, mat);
@@ -635,6 +654,8 @@ export class Planeet {
           normalMap: this.golven,
           normalScale: new THREE.Vector2(0.24, 0.24),
           transparent: true,
+          envMap: nevelTextuur(),
+          envMapIntensity: 0.7,
         })
       );
       // Dichtbij: kleine golfjes bovenop de grote, die de andere kant op trekken. Zo glinstert
@@ -665,7 +686,7 @@ export class Planeet {
     if (this.seizoen) this.seizoen.uWater.value.set(r.waterKleur);
     m.emissive.set(r.zeeGloeit ? r.waterKleur : '#000000');
     m.emissiveIntensity = r.zeeGloeit ? 1.6 : 0;
-    m.opacity = r.zeeGloeit ? 0.96 : 0.64; // doorzichtig genoeg om ondiepe kusten te zien
+    m.opacity = r.zeeGloeit ? 0.96 : 0.74; // doorzichtig genoeg om ondiepe kusten te zien
     m.roughness = r.zeeGloeit ? 0.55 : 0.12;
     m.clearcoat = r.zeeGloeit ? 0.2 : 1;
   }
@@ -1144,7 +1165,7 @@ export class Planeet {
       if (o.geometry) o.geometry.dispose();
       if (o.material) {
         // Alle plaatjes op het materiaal opruimen (ook de wolkenkaart: in HD ruim 8 MB per keer).
-        for (const v of Object.values(o.material)) if (v && v.isTexture) v.dispose();
+        for (const v of Object.values(o.material)) if (v && v.isTexture && v !== nevelTex) v.dispose(); // de nevel is gedeeld
         o.material.dispose();
       }
     });
