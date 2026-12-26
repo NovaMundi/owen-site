@@ -315,7 +315,8 @@ export class WezensLaag {
       m.emissiveMap = m.map;
       m.emissiveIntensity = 0.35;
     }
-    const schaduwMat = new THREE.MeshBasicMaterial({ map: schaduwTextuur(), transparent: true, depthWrite: false, opacity: 0.8 });
+    // polygonOffset: de schaduw wint altijd van de grond eronder (geen geknipper).
+    const schaduwMat = new THREE.MeshBasicMaterial({ map: schaduwTextuur(), transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     // Alle dieren van één soort in één keer tekenen (instancing): twee lagen voor ogen open en
     // ogen dicht, en één voor de schaduwen. Zo blijft het vlot op een tablet, ook met 200 dieren.
     const inst = (geo, m) => {
@@ -634,13 +635,14 @@ export class WezensLaag {
         s.dichtInst.setMatrixAt(i, d.dicht > 0 ? d.mesh.matrix : NUL);
         if (s.mondInst) s.mondInst.setMatrixAt(i, mondOpen ? d.mesh.matrix : NUL);
 
-        // Schaduw op de grond (kleiner als hij hoog in de lucht is).
-        if (b !== 'zwemmen') {
+        // Schaduw op de grond (kleiner als hij hoog in de lucht is). Van ver geen schaduw: het wezen
+        // is dan vergroot en gekanteld, en een platte schijf vlak op de grond gaat dan knipperen.
+        if (b !== 'zwemmen' && d.groot < 1.6) {
           const opGrond = Math.max(land, zee) + 0.0012 * p.r.grootte;
           schaduwPlek.copy(n).multiplyScalar(opGrond);
           schaduwDraai.setFromUnitVectors(zAs, n);
           const los = Math.max(0, hoogte - grond) / (d.maat * 4 + 0.02);
-          const sc = breed * 0.9 * Math.max(0.3, 1 - los) * Math.max(0.4, 1 - los * 0.5);
+          const sc = (breed / d.groot) * 0.9 * Math.max(0.3, 1 - los) * Math.max(0.4, 1 - los * 0.5);
           schaduwMaat.set(sc, sc * 0.6, 1);
           m.compose(schaduwPlek, schaduwDraai, schaduwMaat);
           s.schaduwInst.setMatrixAt(i, m);
