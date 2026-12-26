@@ -326,12 +326,14 @@ export class WezensLaag {
       this.groep.add(i);
       return i;
     };
+    // De wezens na de wolken tekenen: zo zie je de getekende wezens ook als er wolken voor hangen.
+    const bovenop = (i) => ((i.renderOrder = 2), i);
     const s = {
       w, sleutel, open, dicht, schaduwMat, dieren: [], doel: Math.min(aantal, PER_SOORT), schaal: 1, thuizen: null, thuisSleutel: null, midden: null, amfibie: false,
       mondMat,
-      openInst: inst(this.vlak, open),
-      dichtInst: inst(this.vlak, dicht),
-      mondInst: mondMat ? inst(this.vlak, mondMat) : null,
+      openInst: bovenop(inst(this.vlak, open)),
+      dichtInst: bovenop(inst(this.vlak, dicht)),
+      mondInst: mondMat ? bovenop(inst(this.vlak, mondMat)) : null,
       schaduwInst: inst(this.schaduwGeo, schaduwMat),
     };
     s.openInst.userData.soort = s.dichtInst.userData.soort = w.id;
@@ -413,7 +415,7 @@ export class WezensLaag {
     const p = this.planeet;
     const cam = houder.worldToLocal(camera.position.clone());
     const camRechts = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-    const n = new THREE.Vector3(), f = new THREE.Vector3(), x = new THREE.Vector3();
+    const n = new THREE.Vector3(), f = new THREE.Vector3(), x = new THREE.Vector3(), naarCam = new THREE.Vector3(), op = new THREE.Vector3();
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), wiebel = new THREE.Quaternion();
     const zAs = new THREE.Vector3(0, 0, 1);
     const zee = p.zeeStraal;
@@ -586,7 +588,16 @@ export class WezensLaag {
         if (f.lengthSq() < 1e-10) f.copy(d.koers);
         f.normalize();
         x.crossVectors(n, f);
-        m.makeBasis(x, n, f);
+        // Van ver kijk je van bovenaf: een rechtopstaand plaatje zie je dan op zijn kant (een
+        // streepje). Daarom kantelt het dan naar de camera toe, als een sticker op de planeet.
+        d.groot = Math.min(14, Math.max(1, (0.025 * d.mesh.position.distanceTo(cam)) / d.maat));
+        const kantelNaarCam = Math.min(1, (d.groot - 1) / 2.5) * 0.9;
+        if (kantelNaarCam > 0) {
+          naarCam.copy(cam).sub(d.mesh.position).normalize();
+          f.multiplyScalar(1 - kantelNaarCam).addScaledVector(naarCam, kantelNaarCam).normalize();
+          op.crossVectors(f, x);
+          m.makeBasis(x, op, f);
+        } else m.makeBasis(x, n, f);
         q.setFromRotationMatrix(m);
         wiebel.setFromAxisAngle(zAs, kantel);
         d.mesh.quaternion.copy(q).multiply(wiebel);
@@ -597,8 +608,11 @@ export class WezensLaag {
         d.spiegel += (doel - d.spiegel) * Math.min(1, dt * 8);
         const groei = Math.min(1, d.geboren * 3);
         const plop = groei < 1 ? groei * (1 + Math.sin(groei * Math.PI) * 0.4) : 1;
-        const breed = d.maat * verhouding * plop;
-        d.mesh.scale.set(breed * d.spiegel, d.maat * squash * plop, 1);
+        // Van ver de getekende wezens groter laten zien (d.groot hierboven: nooit kleiner dan een
+        // plaatje van een paar vingerbreedtes op het scherm). Van dichtbij op ware grootte.
+        const groot = d.groot;
+        const breed = d.maat * verhouding * plop * groot;
+        d.mesh.scale.set(breed * d.spiegel, d.maat * squash * plop * groot, 1);
         d.mesh.updateMatrix();
 
         // Knipperen: in de laag met open ogen of in die met dichte ogen.
@@ -652,7 +666,7 @@ export class WezensLaag {
         const bij = roept || !d.taak.doel || d.taak.doel.dot(d.dir) > Math.cos(0.006);
         if (!bij && !ONDERWEG.has(d.taak.soort)) continue;
         const p = d.mesh.position;
-        const hoog = d.maat * 1.35 + 0.002 + Math.sin(this.tijd * 2 + d.fase) * d.maat * 0.06;
+        const hoog = d.maat * (d.groot || 1) * 1.35 + 0.002 + Math.sin(this.tijd * 2 + d.fase) * d.maat * 0.06;
         pos.setXYZ(ic, p.x + d.dir.x * hoog, p.y + d.dir.y * hoog, p.z + d.dir.z * hoog);
         cel.setX(ic, roept ? 3 : d.taak.icoon);
         mt.setX(ic, Math.max(0.004, d.maat * 0.55));

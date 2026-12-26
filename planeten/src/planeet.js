@@ -107,10 +107,18 @@ const GROND_DETAIL_PARS = `
 uniform float uTijd;
 uniform float uZee;
 uniform float uSchaal;
+uniform sampler2D uWolkKaart;
+uniform float uWolkDrempel;
+uniform float uWolkDraai;
+uniform vec3 uWater;
+uniform sampler2D uGrondTex;
+uniform float uMidden;
 varying vec3 vBodem;
 varying vec3 vPos;
 float gDetailH = 0.0;
 float gDichtbij = 0.0;
+float gMidH = 0.0;
+float gMidden = 0.0;
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -128,6 +136,27 @@ const GROND_DETAIL_KLEUR = `
   float afst = length(vViewPosition) / uSchaal;
   gDichtbij = 1.0 - smoothstep(0.035, 0.42, afst);
   vec3 p = vPos;
+  // Middenafstand: echte textuur (gras, zand, rots; zie kunst/beeld/grond.webp), van drie kanten
+  // op de bol geprojecteerd. Alleen de kanten die er echt toe doen worden opgezocht.
+  gMidden = (1.0 - smoothstep(0.45, 2.4, afst)) * uMidden;
+  if (gMidden > 0.001) {
+    vec3 an = abs(normalize(p));
+    an = an * an * an * an;
+    an = an * an;
+    an *= step(vec3(0.03), an / (an.x + an.y + an.z));
+    an /= max(1e-4, an.x + an.y + an.z);
+    vec3 q = p * 55.0;
+    vec3 t = vec3(0.0);
+    if (an.x > 0.0) t += texture2D(uGrondTex, q.yz).rgb * an.x;
+    if (an.y > 0.0) t += texture2D(uGrondTex, q.zx).rgb * an.y;
+    if (an.z > 0.0) t += texture2D(uGrondTex, q.xy).rgb * an.z;
+    float ws = max(vBodem.z, sneeuw);
+    float wgr = max(0.0, 1.0 - vBodem.x - vBodem.y - ws);
+    float sm = max(1.0, vBodem.x + vBodem.y + ws + wgr);
+    float det = (mix(t.r, t.b, 0.4) * wgr + t.g * vBodem.x + t.b * vBodem.y + mix(0.5, t.g, 0.4) * ws) / sm;
+    diffuseColor.rgb *= mix(1.0, 0.62 + 0.76 * det, gMidden * 0.85);
+    gMidH = det;
+  }
   if (gDichtbij > 0.001) { // ver weg: niets uitrekenen (scheelt veel op een tablet)
   float n1 = ruis3(p * 140.0);
   float n2 = ruis3(p * 900.0);
@@ -161,11 +190,28 @@ const GROND_DETAIL_KLEUR = `
   if (uZee > 0.0) {
     float r = length(vPos);
     float boven = r - uZee;
+    // Onder water: vlak bij de kust licht turquoise, verder weg steeds dieper van kleur. Zo zie je
+    // ondiepe baaien en riffen in plaats van vlekken zeebodem.
+    if (boven < 0.0) {
+      float diep = smoothstep(0.0, 0.03, -boven);
+      vec3 ondiep = mix(uWater, vec3(0.45, 0.95, 0.88), 0.45) * 1.15;
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(ondiep, uWater * 0.32, diep), 0.55 + 0.4 * diep);
+    }
     diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(0.0012, 0.0, boven) * step(0.0, boven);
     float golf = sin(uTijd * 1.3 + ruis3(p * 60.0) * 6.0) * 0.0004;
     float band = smoothstep(-0.0026, -0.0006, boven + golf) * step(boven, 0.0);
     float schuim = band * smoothstep(0.35, 0.75, ruis3(p * 420.0 + vec3(uTijd * 0.25)));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.98, 1.0), schuim * (0.45 + 0.5 * gDichtbij));
+  }
+  // Schaduwen van de wolken, die langzaam over het land trekken.
+  if (uWolkDrempel < 2.0) {
+    float c = cos(uWolkDraai), s = sin(uWolkDraai);
+    vec3 rd = normalize(vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z));
+    float phi = atan(rd.z, -rd.x);
+    if (phi < 0.0) phi += 6.2831853;
+    vec2 wuv = vec2(phi / 6.2831853, 1.0 - acos(clamp(rd.y, -1.0, 1.0)) / 3.14159265);
+    float wv = texture2D(uWolkKaart, wuv).g * 2.0 - 1.0;
+    diffuseColor.rgb *= 1.0 - 0.32 * smoothstep(uWolkDrempel, uWolkDrempel + 0.25, wv);
   }
 }`;
 const GROND_DETAIL_NORMAAL = `
@@ -173,12 +219,24 @@ const GROND_DETAIL_NORMAAL = `
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
   float det = dot(sx, r1);
-  float h = gDetailH * 0.00035 * uSchaal * gDichtbij;
+  float h = (gDetailH * 0.00035 * gDichtbij + gMidH * 0.0009 * gMidden * (1.0 - gDichtbij)) * uSchaal;
   vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
   normal = normalize(abs(det) * normal - grad);
 }`;
 
 const kleur = (hex) => new THREE.Color(hex);
+// Gras, zand en rots als grijze textuur in één plaatje (R, G, B), gedeeld door alle planeten.
+let grondTex = null;
+function grondTextuur() {
+  if (!grondTex) {
+    grondTex = new THREE.TextureLoader().load(new URL('../kunst/beeld/grond.webp', import.meta.url).href);
+    grondTex.wrapS = grondTex.wrapT = THREE.RepeatWrapping;
+    grondTex.colorSpace = THREE.NoColorSpace;
+    grondTex.anisotropy = 4;
+  }
+  return grondTex;
+}
+const Y_AS = new THREE.Vector3(0, 1, 0);
 export const PADDENSTOEL_ROOD = '#d8281e';
 const glad = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -295,7 +353,20 @@ export class Planeet {
       this.bioom = new Uint8Array(n); // 0 gewoon, 1 ijs, 2 toendra, 3 woestijn, 4 oerwoud, 5 zee
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
       // Seizoenen: de sneeuwgrens schuift heen en weer; winter in het noorden = zomer in het zuiden.
-      this.seizoen = { uSeizoen: { value: 0 }, uSterkte: { value: 0 }, uTijd: { value: 0 }, uZee: { value: 0 }, uSchaal: { value: 1 } };
+      this.seizoen = {
+        uSeizoen: { value: 0 },
+        uSterkte: { value: 0 },
+        uTijd: { value: 0 },
+        uZee: { value: 0 },
+        uSchaal: { value: 1 },
+        // Wolkenschaduw (zie maakWolken en update) en de kleur van het water boven de zeebodem.
+        uWolkKaart: { value: null },
+        uWolkDrempel: { value: 9 },
+        uWolkDraai: { value: 0 },
+        uWater: { value: new THREE.Color('#1f6fd1') },
+        uGrondTex: { value: grondTextuur() },
+        uMidden: { value: 1 }, // 0 = uit (zuinige stand)
+      };
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, this.seizoen);
         shader.vertexShader = shader.vertexShader
@@ -562,7 +633,7 @@ export class Planeet {
           clearcoat: 1,
           clearcoatRoughness: 0.08,
           normalMap: this.golven,
-          normalScale: new THREE.Vector2(0.35, 0.35),
+          normalScale: new THREE.Vector2(0.24, 0.24),
           transparent: true,
         })
       );
@@ -579,7 +650,8 @@ export class Planeet {
             float dichtbij = 1.0 - smoothstep(0.04, 0.5, length(vViewPosition) / uSchaal);
             vec3 klein = texture2D( normalMap, vNormalMapUv * vec2(14.0, 9.0) + vec2(-uTijd * 0.012, uTijd * 0.008) ).xyz * 2.0 - 1.0;
             vec3 kleinst = texture2D( normalMap, vNormalMapUv * vec2(41.0, 27.0) + vec2(uTijd * 0.02, uTijd * 0.015) ).xyz * 2.0 - 1.0;
-            mapN.xy += (klein.xy * 0.9 + kleinst.xy * 0.5) * dichtbij;`
+            mapN.xy += (klein.xy * 0.9 + kleinst.xy * 0.5) * dichtbij;
+            mapN.xy *= 0.5 + 0.5 * dichtbij; // van ver rustig water, geen vlekken`
           );
       };
       this.groep.add(this.zee);
@@ -590,9 +662,10 @@ export class Planeet {
     this.zee.scale.setScalar(Math.max(zeeR, 0.01));
     const m = this.zee.material;
     m.color.set(r.waterKleur);
+    if (this.seizoen) this.seizoen.uWater.value.set(r.waterKleur);
     m.emissive.set(r.zeeGloeit ? r.waterKleur : '#000000');
     m.emissiveIntensity = r.zeeGloeit ? 1.6 : 0;
-    m.opacity = r.zeeGloeit ? 0.96 : 0.78;
+    m.opacity = r.zeeGloeit ? 0.96 : 0.64; // doorzichtig genoeg om ondiepe kusten te zien
     m.roughness = r.zeeGloeit ? 0.55 : 0.12;
     m.clearcoat = r.zeeGloeit ? 0.2 : 1;
   }
@@ -754,11 +827,14 @@ export class Planeet {
         uDrempel: { value: 1 },
         uStorm: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 1, 0, 0)) },
         uStormCos: { value: [1, 1, 1, 1] },
+        uZonL: { value: new THREE.Vector3(1, 0.3, 1).normalize() }, // de zon, gezien vanuit de draaiende wolken
       };
+      // De grond krijgt de wolkenkaart ook: voor schaduwen van de wolken op het land.
+      if (this.seizoen) this.seizoen.uWolkKaart.value = tex;
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, this.weer);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uDrempel;\nuniform vec4 uStorm[4];\nuniform float uStormCos[4];')
+          .replace('#include <common>', '#include <common>\nuniform float uDrempel;\nuniform vec4 uStorm[4];\nuniform float uStormCos[4];\nuniform vec3 uZonL;')
           .replace(
             '#include <alphamap_fragment>',
             `float veld = texture2D(alphaMap, vAlphaMapUv).g * 2.0 - 1.0;
@@ -769,8 +845,18 @@ export class Planeet {
             for (int i = 0; i < 4; i++) storm = max(storm, uStorm[i].w * smoothstep(uStormCos[i], 1.0, dot(rd, uStorm[i].xyz)));
             // Fijne stapelwolken binnen de storm, zodat het geen gladde schijf wordt.
             float fijn = texture2D(alphaMap, vAlphaMapUv * vec2(4.0, 3.0)).g * 2.0 - 1.0;
-            float dek = smoothstep(uDrempel, uDrempel + 0.3, veld + storm * (0.3 + 0.45 * (fijn * 0.5 + 0.5)));
-            diffuseColor.a *= min(1.0, dek * (0.92 + storm * 0.08));
+            // Pluizige randen: een beetje fijn detail erbij en een scherpere rand (geen vage vegen).
+            float dek = smoothstep(uDrempel, uDrempel + 0.2, veld + fijn * 0.07 + storm * (0.3 + 0.45 * (fijn * 0.5 + 0.5)));
+            diffuseColor.a *= min(0.9, dek * (0.94 + storm * 0.06)); // net niet dicht: het land blijft een beetje zichtbaar
+            // Diepte: kijk een stapje richting de zon. Zit daar meer wolk, dan ligt dit stukje in de
+            // schaduw van zijn eigen wolk (grijzige onderkant); de kant naar de zon is stralend wit.
+            float st = max(sin(th), 0.05);
+            vec3 dPhi = vec3(sin(phi) * sin(th), 0.0, cos(phi) * sin(th));
+            vec3 dTh = vec3(-cos(phi) * cos(th), -sin(th), sin(phi) * cos(th));
+            vec2 stap = vec2(dot(uZonL, dPhi) / (st * st) / 6.2831853, -dot(uZonL, dTh) / 3.14159265) * 0.012;
+            float veldZon = texture2D(alphaMap, vAlphaMapUv + stap).g * 2.0 - 1.0;
+            float schaduw = smoothstep(-0.04, 0.22, veldZon - veld);
+            diffuseColor.rgb *= mix(1.06, 0.68, schaduw);
             diffuseColor.rgb *= mix(vec3(1.0), vec3(0.16, 0.17, 0.22) + fijn * 0.05, smoothstep(0.0, 0.8, storm));`
           );
       };
@@ -824,25 +910,35 @@ export class Planeet {
       this.lucht = new THREE.Mesh(
         new THREE.SphereGeometry(1, 64, 32),
         new THREE.ShaderMaterial({
-          uniforms: { kleur: { value: new THREE.Color() }, sterkte: { value: 1 } },
+          uniforms: { kleur: { value: new THREE.Color() }, sterkte: { value: 1 }, zon: { value: new THREE.Vector3(1, 0.3, 1).normalize() } },
           vertexShader: `
             varying vec3 vNormaal;
             varying vec3 vZicht;
+            varying vec3 vWereldN;
             void main() {
               vec4 wp = modelViewMatrix * vec4(position, 1.0);
               vNormaal = normalize(normalMatrix * normal);
+              vWereldN = normalize(mat3(modelMatrix) * normal);
               vZicht = normalize(-wp.xyz);
               gl_Position = projectionMatrix * wp;
             }`,
           fragmentShader: `
             uniform vec3 kleur;
             uniform float sterkte;
+            uniform vec3 zon;
             varying vec3 vNormaal;
             varying vec3 vZicht;
+            varying vec3 vWereldN;
             void main() {
               // Achterkant van de schil: 0 aan de buitenrand, sterk vlak bij de planeet.
               float s = clamp(-dot(vNormaal, vZicht) / 0.5, 0.0, 1.0);
-              gl_FragColor = vec4(kleur, pow(s, 2.2) * 0.9 * sterkte);
+              // Aan de zonkant licht de dampkring op, aan de nachtkant is hij maar een zweempje.
+              // Op de grens van dag en nacht een warme zonsondergang-gloed.
+              float zd = dot(vWereldN, zon);
+              float dag = smoothstep(-0.45, 0.35, zd);
+              float avond = exp(-zd * zd * 14.0) * 0.55;
+              vec3 k = mix(kleur, vec3(1.0, 0.55, 0.3), avond);
+              gl_FragColor = vec4(k, pow(s, 2.8) * 0.95 * sterkte * mix(0.22, 1.0, dag));
             }`,
           transparent: true,
           side: THREE.BackSide,
@@ -871,9 +967,14 @@ export class Planeet {
             varying vec3 vWereld;
             void main() {
               vec3 v = normalize(cameraPosition - vWereld);
-              float rand = pow(1.0 - max(dot(vNormaal, v), 0.0), 2.6);
-              float dag = smoothstep(-0.25, 0.5, dot(vNormaal, zon));
-              gl_FragColor = vec4(kleur * 1.2, rand * dag * 0.85 * sterkte);
+              float rand = pow(1.0 - max(dot(vNormaal, v), 0.0), 3.0);
+              float zd = dot(vNormaal, zon);
+              float dag = smoothstep(-0.25, 0.5, zd);
+              // Lichte luchtkleuren (wit, lichtroze) niet als een melkwitte sluier over de planeet.
+              float helder = dot(kleur, vec3(0.299, 0.587, 0.114));
+              vec3 k = kleur * (1.15 - 0.5 * helder);
+              k = mix(k, vec3(1.0, 0.6, 0.35), exp(-zd * zd * 18.0) * 0.45);
+              gl_FragColor = vec4(k, rand * dag * 0.7 * sterkte);
             }`,
           transparent: true,
           blending: THREE.AdditiveBlending,
@@ -885,7 +986,7 @@ export class Planeet {
     this.lucht.material.uniforms.kleur.value.set(this.r.lucht);
     this.waas.material.uniforms.kleur.value.set(this.r.lucht);
     const rand = 1 + this.amp * 0.65;
-    this.lucht.scale.setScalar(rand + 0.13);
+    this.lucht.scale.setScalar(rand + 0.1);
     this.waas.scale.setScalar(rand + 0.035);
   }
 
@@ -1026,6 +1127,15 @@ export class Planeet {
       this.golven.offset.y += dt * 0.0015;
     }
     if (this.waas && zonRichting) this.waas.material.uniforms.zon.value.copy(zonRichting);
+    if (this.lucht && zonRichting) this.lucht.material.uniforms.zon.value.copy(zonRichting);
+    if (this.wolken && this.weer) {
+      // De zon gezien vanuit de wolken (die draaien langzaam rond), voor hun licht en schaduw.
+      if (zonRichting) this.weer.uZonL.value.copy(zonRichting).applyAxisAngle(Y_AS, -this.wolken.rotation.y);
+      if (this.seizoen) {
+        this.seizoen.uWolkDrempel.value = this.wolken.visible ? this.weer.uDrempel.value : 9;
+        this.seizoen.uWolkDraai.value = this.wolken.rotation.y;
+      }
+    }
     for (const m of this.manen) m.draaier.rotation.y += dt * m.snelheid;
   }
 

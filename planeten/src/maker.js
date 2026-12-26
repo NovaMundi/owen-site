@@ -77,11 +77,22 @@ renderer.toneMappingExposure = 1.1;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#03040a');
 scene.add(maakSterren());
+// Zachte nevels ver weg in de ruimte (een Higgsfield-plaatje), gedimd zodat de planeet de ster blijft.
+{
+  const tex = new THREE.TextureLoader().load(new URL('../kunst/beeld/nevel.webp', import.meta.url).href);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const nevel = new THREE.Mesh(
+    new THREE.SphereGeometry(150, 48, 24),
+    new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.42, 0.42, 0.46), side: THREE.BackSide, depthWrite: false, fog: false })
+  );
+  nevel.renderOrder = -10;
+  scene.add(nevel);
+}
 
 // Zachte gloed op alles wat licht geeft: lava, dampkring, sterrenstof, vuurwerk.
 const composer = new EffectComposer(renderer);
 const bloei = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.45, 0.9);
-scene.add(new THREE.HemisphereLight('#9fb8ff', '#2a2230', 0.7));
+scene.add(new THREE.HemisphereLight('#9fb8ff', '#2a2230', 0.6));
 const zon = new THREE.DirectionalLight('#fff4e0', 3.2);
 scene.add(zon);
 const bliksem = new THREE.PointLight('#cfe4ff', 0, 3, 1.5);
@@ -2878,15 +2889,17 @@ renderer.setAnimationLoop((nu) => {
     beschaving.update(dt);
   }
 
-  zonPlek.copy(camera.position).normalize().multiplyScalar(10).applyAxisAngle(asY, -1.0);
+  zonPlek.copy(camera.position).normalize().multiplyScalar(10).applyAxisAngle(asY, -1.2);
   zonPlek.y += 3;
   zon.position.copy(zonPlek);
 
   if (planeet) {
     planeet.update(dt, zonRichting.copy(zonPlek).normalize());
+    beschaving.zonV?.copy(zonRichting);
     if (!geboorte) {
       weerStap(dt);
       planeet.detail(camera, zuinig.niveau < 3);
+      if (planeet.seizoen) planeet.seizoen.uMidden.value = zuinig.niveau >= 2 ? 0 : 1; // grondtextuur uit als het hapert
     }
   }
   flitsKracht = Math.max(0, flitsKracht - dt * 3.5);
@@ -2906,7 +2919,7 @@ renderer.setAnimationLoop((nu) => {
   zuinig.meet(dt);
 });
 
-window.__maker = { dnaTest: (p) => vraagDna(p, sessie), dnaSturenTest: (w) => openDnaSturen(w), gebed: (nu = true) => probeerGebed(undefined, nu), get gereedschap() { return gereedschap; }, camera, controls, wezens, leven, beschaving, weer, maakStorm, get planeet() { return planeet; }, get recept() { return recept; }, get volg() { return volg; } }; // alleen voor testen
+window.__maker = { stopVolg: () => stopVolg(), dnaTest: (p) => vraagDna(p, sessie), dnaSturenTest: (w) => openDnaSturen(w), gebed: (nu = true) => probeerGebed(undefined, nu), get gereedschap() { return gereedschap; }, camera, controls, wezens, leven, beschaving, weer, maakStorm, get planeet() { return planeet; }, get recept() { return recept; }, get volg() { return volg; } }; // alleen voor testen
 // Geopend via een koppel-link (?familie=...)? Dan hoort dit apparaat voortaan bij de familie.
 if (wolk.koppelUitLink()) setTimeout(() => toonMelding('☁️ Gekoppeld! De planeten komen eraan...', 3500), 300);
 $('#kiesknop').addEventListener('click', () => {

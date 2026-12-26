@@ -227,10 +227,10 @@ export class BeschavingLaag {
 
     // Vuurtjes en lichtjes: puntjes die gloeien.
     this.vuur = this.punten(600, '#ffae42', 1);
-    this.licht = this.punten(9000, '#ffe9a8', 1);
+    this.licht = this.punten(9000, '#ffe9a8', 1, false, true);
     this.vlam = this.punten(MAX.raket * 12, '#ffb347', 1);
     this.rook = this.punten(MAX.fabriek * 5, '#8a8f99', 1, true);
-    this.wegen = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#c9a77a', transparent: true, opacity: 0.8 }));
+    this.wegen = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#c9a77a', transparent: true, opacity: 0.4 }));
     this.groep.add(this.wegen);
 
     this.boten = [];
@@ -239,27 +239,33 @@ export class BeschavingLaag {
     this.tijd = 0;
   }
 
-  punten(max, kleur, _ = 1, rook = false) {
+  // nacht = lichtjes van huizen en steden: overdag zwak, aan de nachtkant fel en iets groter.
+  punten(max, kleur, _ = 1, rook = false, nacht = false) {
+    if (!this.zonV) this.zonV = new THREE.Vector3(1, 0.3, 1).normalize();
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(max * 3), 3));
     g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(max), 1));
     g.setDrawRange(0, 0);
     const m = new THREE.ShaderMaterial({
-      uniforms: { kaart: { value: punt() }, kleur: { value: new THREE.Color(kleur) }, flikker: { value: 1 } },
+      uniforms: { kaart: { value: punt() }, kleur: { value: new THREE.Color(kleur) }, flikker: { value: 1 }, zon: { value: this.zonV } },
       vertexShader: `
         attribute float size;
         uniform float flikker;
+        uniform vec3 zon;
+        varying float vNacht;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = size * flikker * (300.0 / -mv.z);
+          ${nacht ? 'vNacht = smoothstep(0.12, -0.2, dot(normalize(mat3(modelMatrix) * position), zon));' : 'vNacht = 0.0;'}
+          gl_PointSize = size * flikker * (300.0 / -mv.z) * (1.0 + vNacht * 0.7);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
         uniform sampler2D kaart;
         uniform vec3 kleur;
+        varying float vNacht;
         void main() {
           vec4 t = texture2D(kaart, gl_PointCoord);
-          gl_FragColor = ${rook ? "vec4(kleur, t.a * 0.55)" : "vec4(kleur * 2.2, t.a)"};
+          gl_FragColor = ${rook ? 'vec4(kleur, t.a * 0.55)' : nacht ? 'vec4(kleur * mix(1.3, 3.4, vNacht), t.a)' : 'vec4(kleur * 2.2, t.a)'};
         }`,
       transparent: true,
       depthWrite: false,
