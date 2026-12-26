@@ -2770,7 +2770,7 @@ function beginAfstand() {
   return 4.6 * Math.max(1, 1.15 / a);
 }
 function kantel(rel) {
-  const k = 1 - THREE.MathUtils.smoothstep(rel, 0.03, 0.45);
+  const k = 1 - THREE.MathUtils.smoothstep(rel, 0.03, 0.6); // eerder naar de horizon kijken: meer perspectief
   if (k > 0) camera.rotateX(k * 1.25);
 }
 function aanpassenAanScherm() {

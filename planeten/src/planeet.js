@@ -300,7 +300,11 @@ export class Planeet {
     };
     if (this.waas) this.waas.material.uniforms.sterkte.value = glad(1.12, 1.9, h);
     if (this.lucht) this.lucht.material.uniforms.sterkte.value = glad(1.06, 1.5, h);
-    if (this.wolken) this.wolken.material.opacity = 0.2 + 0.8 * glad(1.06, 1.45, h);
+    // Zak je naar de wolken toe, dan lossen ze op: eronder kijk je vrij over het land (hun schaduw blijft).
+    if (this.wolken) {
+      const wr = this.wolken.scale.x;
+      this.wolken.material.opacity = glad(wr * 1.02, wr * 1.5, h);
+    }
   }
 
   // ---------- Recept toepassen ----------
@@ -903,7 +907,8 @@ export class Planeet {
       tex.needsUpdate = true;
     }
     this.wolken.material.color.set(r.wolkKleur);
-    this.wolken.scale.setScalar(1 + this.amp * 0.65 + 0.025);
+    // Wolken ruim boven de hoogste bergen, zodat je eronder nog lekker rond kunt kijken.
+    this.wolken.scale.setScalar(1 + this.amp * 0.65 + 0.07);
     this.zetWeer(this.weerNu || { dekking: r.wolken, stormen: [] });
   }
 
