@@ -849,13 +849,14 @@ export class Planeet {
         uStorm: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 1, 0, 0)) },
         uStormCos: { value: [1, 1, 1, 1] },
         uZonL: { value: new THREE.Vector3(1, 0.3, 1).normalize() }, // de zon, gezien vanuit de draaiende wolken
+        uFlits: { value: new THREE.Vector4(0, 1, 0, 0) }, // bliksem: waar (in wolkenruimte) en hoe fel
       };
       // De grond krijgt de wolkenkaart ook: voor schaduwen van de wolken op het land.
       if (this.seizoen) this.seizoen.uWolkKaart.value = tex;
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, this.weer);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uDrempel;\nuniform vec4 uStorm[4];\nuniform float uStormCos[4];\nuniform vec3 uZonL;')
+          .replace('#include <common>', '#include <common>\nuniform float uDrempel;\nuniform vec4 uStorm[4];\nuniform float uStormCos[4];\nuniform vec3 uZonL;\nuniform vec4 uFlits;')
           .replace(
             '#include <alphamap_fragment>',
             `float veld = texture2D(alphaMap, vAlphaMapUv).g * 2.0 - 1.0;
@@ -878,7 +879,9 @@ export class Planeet {
             float veldZon = texture2D(alphaMap, vAlphaMapUv + stap).g * 2.0 - 1.0;
             float schaduw = smoothstep(-0.04, 0.22, veldZon - veld);
             diffuseColor.rgb *= mix(1.06, 0.68, schaduw);
-            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.16, 0.17, 0.22) + fijn * 0.05, smoothstep(0.0, 0.8, storm));`
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.16, 0.17, 0.22) + fijn * 0.05, smoothstep(0.0, 0.8, storm));
+            // Bliksem: alleen de wolk waar hij inslaat licht op, niet alle wolken van de planeet.
+            if (uFlits.w > 0.0) diffuseColor.rgb += vec3(0.75, 0.82, 1.0) * uFlits.w * smoothstep(0.985, 0.9995, dot(rd, uFlits.xyz));`
           );
       };
       this.wolken = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), mat);
@@ -902,6 +905,16 @@ export class Planeet {
     this.wolken.material.color.set(r.wolkKleur);
     this.wolken.scale.setScalar(1 + this.amp * 0.65 + 0.025);
     this.zetWeer(this.weerNu || { dekking: r.wolken, stormen: [] });
+  }
+
+  // Een bliksemflits op een plek (richting in wereldruimte), kracht 0..1.
+  flits(dir, kracht) {
+    if (!this.wolken || !this.weer) return;
+    const f = this.weer.uFlits.value;
+    if (dir) {
+      const l = dir.clone().applyAxisAngle(Y_AS, -this.wolken.rotation.y).normalize();
+      f.set(l.x, l.y, l.z, kracht);
+    } else f.w = kracht;
   }
 
   // Het weer van dit moment: hoeveel wolken (0..1) en waar het stormt (richting in wereldruimte).

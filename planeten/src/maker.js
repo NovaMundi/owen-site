@@ -96,7 +96,7 @@ const bloei = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.45, 0.9);
 scene.add(new THREE.HemisphereLight('#9fb8ff', '#2a2230', 0.6));
 const zon = new THREE.DirectionalLight('#fff4e0', 3.2);
 scene.add(zon);
-const bliksem = new THREE.PointLight('#cfe4ff', 0, 3, 1.5);
+const bliksem = new THREE.PointLight('#cfe4ff', 0, 0.6, 2); // alleen de buurt van de inslag
 scene.add(bliksem);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.001, 200);
@@ -2525,6 +2525,8 @@ $('#verhaalknop').addEventListener('click', () => {
 // heldere tijden, en stormen die ontstaan, over de planeet trekken en weer uitdoven. Alleen in een
 // storm flitst de bliksem. Het klimaat uit de levensmotor (droogte, natte tijd, ijstijd) telt mee.
 let flitsKracht = 0;
+let flitsTijd = 9; // seconden sinds de laatste flits
+let flitsDir = null;
 const weer = { stormen: [], t: Math.random() * 1000 };
 
 function weerStap(dt) {
@@ -2565,8 +2567,13 @@ function flitsIn(s) {
   const t = new THREE.Vector3().randomDirection();
   t.addScaledVector(s.dir, -t.dot(s.dir)).normalize();
   const plek = s.dir.clone().addScaledVector(t, Math.random() * Math.sin(s.straal) * 0.8).normalize();
+  // Rustig houden: hooguit één flits per 2,5 seconde (geen stroboscoop, prettig voor de ogen).
+  if (flitsTijd < 2.5) return;
   bliksem.position.copy(plek).multiplyScalar(1.06 * recept.grootte);
+  bliksem.distance = 0.6 * recept.grootte;
   flitsKracht = 1;
+  flitsTijd = 0;
+  flitsDir = plek;
   // Donder: luider als de storm aan jouw kant van de planeet is.
   const dichtbij = plek.dot(camera.position.clone().normalize());
   // Alleen een storm echt dichtbij laat je rommelen (verre donder klonk als gekraak tussendoor).
@@ -2928,12 +2935,15 @@ renderer.setAnimationLoop((nu) => {
       if (planeet.seizoen) planeet.seizoen.uMidden.value = zuinig.niveau >= 2 ? 0 : 1; // grondtextuur uit als het hapert
     }
   }
-  flitsKracht = Math.max(0, flitsKracht - dt * 3.5);
-  const flikker = flitsKracht > 0 ? flitsKracht * (0.6 + Math.random() * 0.4) : 0;
-  bliksem.intensity = flikker * 12;
+  // Eén flits met een zachte naflits (vaste vorm, geen willekeurig geflikker per beeldje).
+  flitsTijd += dt;
+  const ft = flitsTijd;
+  const flikker = flitsKracht > 0 && ft < 0.45 ? (ft < 0.08 ? 1 - ft / 0.08 * 0.6 : ft < 0.16 ? 0.4 * (1 - (ft - 0.08) / 0.08) : ft < 0.22 ? 0.55 : 0.55 * (1 - (ft - 0.22) / 0.23)) : 0;
+  if (ft >= 0.45) flitsKracht = 0;
+  bliksem.intensity = flikker * 3;
   if (planeet && planeet.wolken) {
-    planeet.wolken.material.emissive.set('#dfe9ff');
-    planeet.wolken.material.emissiveIntensity = flikker * 0.35;
+    planeet.wolken.material.emissiveIntensity = 0;
+    planeet.flits?.(flitsDir, flikker);
   }
 
   if (geboorte) geboorte.stof.update(dt);
