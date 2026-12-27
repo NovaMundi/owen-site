@@ -545,6 +545,7 @@
 <div id="feest"></div>
 <div id="detail"><div class="kaartje"></div></div>
 
+<script src="https://jakevanpelt.com/speelteller.js" data-spel="fossil-diggers" defer></script>
 <script>
 // ---------- de plekken waar je kunt graven ----------
 const PLEKKEN = [
@@ -1907,6 +1908,7 @@ function tekenWolkPil() {
   const el = document.getElementById("wolkpil"); if (!el) return;
   el.textContent = !wolk.code ? "☁️ Inloggen of account maken" : wolkStatus === "offline" ? `☁️ ${wolk.naam}: geen internet` : `☁️ ${wolk.naam}`;
   el.classList.toggle("aan", !!wolk.code);
+  if (wolk.naam) window.speelteller?.wie(wolk.naam); // speeltijd voor papa
 }
 async function accountVraag(actie, naam, wachtwoord) {
   const r = await fetch(`${WOLK}?actie=${actie}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ naam, wachtwoord }) });
