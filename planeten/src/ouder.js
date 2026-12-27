@@ -109,48 +109,8 @@ function toonGezin() {
   for (const k of gezin.kinderen) vak.appendChild(kindKaart(k));
   const st = document.createElement('section');
   st.className = 'kaart';
-  st.id = 'speeltijd';
+  st.innerHTML = '<h2>Speeltijd</h2><p class="uitleg">Hoe vaak en hoe lang er gespeeld wordt, van alle spellen samen.</p><a href="/speeltijd/">Bekijk de speeltijd</a>';
   inhoud.appendChild(st);
-  toonSpeeltijd(st);
-}
-
-// ---------- Speeltijd: welk spel zoeken ze echt op? (zie /speelteller.js) ----------
-const SPELNAAM = { planeten: '🪐 Planeetmakers', supervrienden: '🦖 Supervrienden', 'fossil-diggers': '🦴 Fossil Diggers', kizzo: '💬 KIZZO Learn' };
-const duur = (sec) => {
-  const m = Math.round(sec / 60);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} u ${m % 60} min`;
-};
-async function toonSpeeltijd(vak) {
-  vak.innerHTML = '<h2>Speeltijd</h2><p class="uitleg">Even laden...</p>';
-  try {
-    const r = await fetch(FUNCTIE.replace('planeet-gezin', 'speelteller') + '?actie=overzicht&dagen=28', { headers: { 'x-ouder-sessie': sessie } });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.fout || 'mislukt');
-    const nu = Date.now();
-    const DAG = 86400000;
-    const groepen = new Map();
-    for (const b of d.beurten) {
-      if (b.sec < 30) continue; // even openen en meteen weer dicht telt niet
-      const k = b.spel + '|' + b.wie;
-      if (!groepen.has(k)) groepen.set(k, { spel: b.spel, wie: b.wie, w1: [0, 0], w2: [0, 0], w4: [0, 0], laatst: 0 });
-      const g = groepen.get(k);
-      const oud = nu - b.start;
-      for (const [veld, grens] of [['w1', 7], ['w2', 14], ['w4', 28]]) if (oud < grens * DAG) { g[veld][0]++; g[veld][1] += b.sec; }
-      g.laatst = Math.max(g.laatst, b.laatst);
-    }
-    const rijen = [...groepen.values()].sort((a, b) => b.w4[1] - a.w4[1]);
-    const cel = ([n, sec]) => (n ? `${n}x · ${duur(sec)}` : '-');
-    const vorige = (g) => [g.w2[0] - g.w1[0], g.w2[1] - g.w1[1]];
-    const wanneer = (t) => new Date(t).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    vak.innerHTML = `<h2>Speeltijd</h2>
-      <p class="uitleg">Hoe vaak en hoe lang elk spel gespeeld is (alleen tijd dat het spel in beeld was en er iets werd aangeraakt). Telt vanaf 27 december 2026.</p>
-      ${rijen.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:15px">
-        <tr style="color:var(--zacht);text-align:left"><th>Spel</th><th>Wie</th><th>Deze week</th><th>Vorige week</th><th>4 weken</th><th>Laatst</th></tr>
-        ${rijen.map((g) => `<tr style="border-top:1px solid var(--rand)"><td style="padding:8px 6px 8px 0">${veilig(SPELNAAM[g.spel] || g.spel)}</td><td>${veilig(g.wie)}</td><td>${cel(g.w1)}</td><td>${cel(vorige(g))}</td><td>${cel(g.w4)}</td><td style="color:var(--zacht)">${wanneer(g.laatst)}</td></tr>`).join('')}
-      </table></div>` : '<p class="uitleg">Nog niets gemeten. Zodra er gespeeld wordt, verschijnt het hier.</p>'}`;
-  } catch {
-    vak.innerHTML = '<h2>Speeltijd</h2><p class="uitleg">De speeltijd kon niet geladen worden.</p>';
-  }
 }
 
 async function bewaar(actie, body, gelukt) {
