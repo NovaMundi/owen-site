@@ -498,6 +498,7 @@ function vraagBeginscherm() {
 // wil laten zien. Draaien, wezens bekijken, het verhaal lezen; niets veranderen.
 let etalageNaam = null;
 async function toonEtalage() {
+  window.speelteller?.wie('kijker');
   $('#spelerkeuze').hidden = true;
   $('#start .ondertitel').textContent = 'Even kijken...';
   $('#makers').innerHTML = '';
@@ -769,6 +770,7 @@ async function toonPrullenbak() {
 async function begin(id) {
   zuinig.rust();
   wie = id;
+  window.speelteller?.wie(A.MODUS === 'kijken' ? 'kijker' : speler || K.spelerVan(id)); // speeltijd voor papa
   alleenKijken = isAlleenKijken(id);
   document.body.classList.toggle('alleen-kijken', alleenKijken);
   if (alleenKijken && !planeten[id]) return toonStart();
