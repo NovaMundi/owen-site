@@ -68,20 +68,27 @@
     let sessie = localStorage.getItem(SESSIE);
     const inhoud = $('#inhoud');
 
-    function toonInloggen(fout = '') {
+    function toonInloggen(fout = '', stand = 'login') {
       $('#uitloggen').hidden = true;
-      inhoud.innerHTML = `<section class="kaart"><h2>Inloggen</h2>
-        <p class="uitleg">Log in met je ouderaccount (hetzelfde als bij het ouderportaal van de Planeetmakers).</p>
+      const nieuw = stand === 'nieuw';
+      inhoud.innerHTML = `<section class="kaart"><h2>${nieuw ? 'Account maken' : 'Inloggen'}</h2>
+        <p class="uitleg">${nieuw ? 'Maak je ouderaccount met de startcode die je hebt gekregen. Hetzelfde account werkt op owenvanpelt.com en jakevanpelt.com, en ook in het ouderportaal van de Planeetmakers.' : 'Log in met je ouderaccount (hetzelfde als bij het ouderportaal van de Planeetmakers).'}</p>
         <form><label for="email">E-mailadres</label><input id="email" type="email" autocomplete="email" required>
-        <label for="pin">Pincode</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" required>
-        <div style="margin-top:14px"><button type="submit">Inloggen</button></div><div class="fout">${veilig(fout)}</div></form></section>`;
+        <label for="pin">Pincode (4 tot 8 cijfers)</label><input id="pin" type="password" inputmode="numeric" autocomplete="${nieuw ? 'new-password' : 'current-password'}" pattern="[0-9]{4,8}" required>
+        ${nieuw ? '<label for="startcode">Startcode</label><input id="startcode" type="text" autocomplete="off" required>' : ''}
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button type="submit">${nieuw ? 'Account maken' : 'Inloggen'}</button>
+        <button type="button" class="zacht" id="wissel">${nieuw ? 'Ik heb al een account' : 'Nog geen account? Maak er een'}</button></div>
+        <div class="fout">${veilig(fout)}</div></form></section>`;
+      $('#wissel').onclick = () => toonInloggen('', nieuw ? 'login' : 'nieuw');
       $('form').onsubmit = async (e) => {
         e.preventDefault();
         $('.fout').textContent = '';
         try {
-          const r = await fetch(FUNCTIES + 'planeet-gezin?actie=login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: $('#email').value, pin: $('#pin').value }) });
+          const body = { email: $('#email').value, pin: $('#pin').value };
+          if (nieuw) body.startcode = $('#startcode').value;
+          const r = await fetch(FUNCTIES + 'planeet-gezin?actie=' + (nieuw ? 'registreer' : 'login'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok || !d.sessie) throw new Error(d.fout || 'Inloggen lukte niet.');
+          if (!r.ok || !d.sessie) throw new Error(d.fout || (nieuw ? 'Account maken lukte niet.' : 'Inloggen lukte niet.'));
           sessie = d.sessie;
           localStorage.setItem(SESSIE, sessie);
           laad();
