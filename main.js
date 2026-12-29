@@ -8,7 +8,8 @@ const dagVanHetJaar = Math.floor((nu - new Date(nu.getFullYear(), 0, 0)) / (1000
 // ═══════════════════════════════
 //  GRAPJE VAN DE DAG
 // ═══════════════════════════════
-let grapIndex = dagVanHetJaar % jokes.length;
+// Stappen van 37, zodat opeenvolgende dagen niet hetzelfde soort mop geven
+let grapIndex = (dagVanHetJaar * 37) % jokes.length;
 
 function laadGrapje(index) {
   const grapje = jokes[index];
