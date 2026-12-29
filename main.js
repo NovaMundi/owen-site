@@ -211,3 +211,12 @@ document.getElementById('jacht').addEventListener('click', () => {
   }
 });
 toonStand();
+
+// ═══════════════════════════════
+//  LEEFTIJD: telt vanzelf door
+// ═══════════════════════════════
+export function leeftijdOp(d) {
+  const alGeweest = d.getMonth() > 4 || (d.getMonth() === 4 && d.getDate() >= 25);
+  return d.getFullYear() - 2018 - (alGeweest ? 0 : 1);
+}
+document.getElementById('leeftijd').textContent = leeftijdOp(new Date());
