@@ -1,345 +1,295 @@
-/* === THEMA === */
+/* Owens jungle: nachtgroen, gifgroen en een beetje goud van de kroon */
 :root {
-  --kleur-primair: #e8a000;
-  --kleur-accent: #e63946;
-  --kleur-achtergrond: #fffbf0;
-  --kleur-kaart: #ffffff;
-  --kleur-tekst: #1a1a2e;
-  --lettertype-titel: 'Boogaloo', cursive;
-  --lettertype-tekst: 'Nunito', sans-serif;
-  --rand-radius: 20px;
+  color-scheme: dark;
+  --nacht: #04130a;
+  --diep: #08240f;
+  --blad: #0f4a20;
+  --gif: #8dff2f;
+  --groen: #35d04a;
+  --goud: #ffd23f;
+  --tekst: #effbe9;
+  --zacht: #b9dcb4;
+  --kop: 'Bungee', 'Arial Black', sans-serif;
+  --lijf: 'Nunito', 'Trebuchet MS', sans-serif;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+html { scroll-behavior: smooth; }
 body {
-  font-family: var(--lettertype-tekst);
-  background-color: var(--kleur-achtergrond);
-  color: var(--kleur-tekst);
-  min-height: 100vh;
+  font: 600 17px/1.55 var(--lijf);
+  color: var(--tekst);
+  background: var(--nacht);
+  overflow-x: clip;
+}
+img { max-width: 100%; height: auto; display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 4px solid var(--goud); outline-offset: 4px; border-radius: 14px; }
+.verborgen { display: none !important; }
+
+h1, h2, h3, strong { font-family: var(--kop); font-weight: 400; line-height: 1.05; }
+h2 { font-size: clamp(2rem, 5.4vw, 3.4rem); color: var(--gif); text-shadow: 0 4px 0 var(--diep); text-wrap: balance; }
+h3 { font-size: 1.45rem; }
+
+/* Knoppen: dik, met een onderkant die je echt indrukt */
+.knop, .speel {
+  display: inline-block;
+  padding: 14px 26px;
+  border-radius: 16px;
+  background: var(--gif);
+  color: #06240c;
+  font: 400 1.05rem/1.2 var(--kop);
+  text-decoration: none;
+  box-shadow: 0 6px 0 #3f9a12;
+  transition: transform .12s, box-shadow .12s;
+}
+.knop:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #3f9a12; }
+.knop:active { transform: translateY(5px); box-shadow: 0 1px 0 #3f9a12; }
+.knop-licht { background: var(--goud); box-shadow: 0 6px 0 #b88700; }
+.knop-licht:hover { box-shadow: 0 8px 0 #b88700; }
+.knop-licht:active { box-shadow: 0 1px 0 #b88700; }
+
+/* ---------- Header ---------- */
+.hero {
+  position: relative;
+  z-index: 2;
+  overflow-x: clip;
+  min-height: min(740px, 90svh);
+  padding: clamp(24px, 5vw, 64px) max(5vw, 18px) 56px;
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
 }
-
-/* === HEADER === */
-header {
-  background: linear-gradient(135deg, #e8a000, #e63946);
-  color: white;
-  text-align: center;
-  padding: 2rem 1rem 4.5rem;
-  clip-path: ellipse(100% 85% at 50% 0%);
+.hero-jungle {
+  position: absolute; inset: 0;
+  background: linear-gradient(transparent 62%, var(--nacht) 99%), url(beeld/jungle.webp) 50% 30% / cover;
 }
-
-.emoji-rij {
-  font-size: 1.4rem;
-  letter-spacing: 0.3rem;
-  margin-bottom: 0.75rem;
-  opacity: 0.9;
+.hero-tekst { position: relative; max-width: 1180px; width: 100%; margin: 0 auto; }
+.naam, .titel { display: block; }
+.naam {
+  font-size: clamp(5.2rem, 21vw, 16rem);
+  line-height: .82;
+  margin-left: -.04em;
+  color: var(--groen);
+  background: linear-gradient(#d8ff5c, #6be62d 48%, #16933a);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 0 #063914) drop-shadow(0 18px 26px rgba(0, 0, 0, .55));
 }
+.titel { font-size: clamp(1.5rem, 5.7vw, 4.2rem); color: #fff; text-shadow: 0 4px 0 #063914; margin-top: .3em; }
+.tagline { max-width: 34em; margin: 16px 0 24px; font-size: clamp(1.05rem, 2vw, 1.3rem); font-weight: 800; text-shadow: 0 2px 8px #000; }
+.hero-knoppen { display: flex; flex-wrap: wrap; gap: 14px; }
 
-header h1 {
-  font-family: var(--lettertype-titel);
-  font-size: clamp(2.2rem, 9vw, 4.5rem);
-  letter-spacing: 2px;
-  text-shadow: 3px 5px 10px rgba(0,0,0,0.2);
-  margin-bottom: 0.4rem;
+/* De slang hangt over de header én de rand van het scherm */
+.tak {
+  position: absolute;
+  z-index: 3;
+  top: clamp(-20px, -1vw, 0px);
+  right: -4vw;
+  width: min(66vw, 1020px);
+  transform-origin: 100% 20%;
+  animation: wiegen 7s ease-in-out infinite;
 }
-
-.tagline {
-  font-size: 1.05rem;
-  opacity: 0.92;
-  font-weight: 700;
+.tak img { filter: drop-shadow(0 26px 18px rgba(0, 0, 0, .5)); }
+.tak.schrik { animation: schrik .5s ease; }
+@keyframes wiegen { 50% { transform: rotate(-2.2deg) translateY(6px); } }
+@keyframes schrik { 20% { transform: rotate(3deg); } 45% { transform: rotate(-6deg) scale(1.05); } 70% { transform: rotate(2deg); } }
+.sis {
+  position: absolute; z-index: 4;
+  top: min(33vw, 470px); right: min(50vw, 760px);
+  max-width: 250px;
+  padding: 12px 18px;
+  border-radius: 20px 4px 20px 20px;
+  background: #fff; color: #06240c;
+  font-weight: 900;
+  opacity: 0; transform: scale(.6); transform-origin: 100% 0;
+  transition: opacity .18s, transform .18s;
+  pointer-events: none;
 }
+.sis.aan { opacity: 1; transform: none; }
 
-/* === LAYOUT === */
-main {
-  max-width: 680px;
-  width: 100%;
-  margin: -2.5rem auto 2rem;
-  padding: 0 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  flex: 1;
+.vuurvliegjes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.vuurvliegjes i {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%;
+  background: #eaff7a; box-shadow: 0 0 12px 4px rgba(180, 255, 60, .6);
+  animation: zweven 9s ease-in-out infinite alternate, gloeien 2.4s ease-in-out infinite alternate;
 }
+@keyframes zweven { to { transform: translate(70px, -90px); } }
+@keyframes gloeien { from { opacity: .1; } to { opacity: 1; } }
 
-/* === KAARTEN === */
-.kaart {
-  background: var(--kleur-kaart);
-  border-radius: var(--rand-radius);
-  padding: 1.75rem;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+/* ---------- Blokken ---------- */
+.blok {
+  position: relative;
+  padding: clamp(48px, 7vw, 96px) max(5vw, 18px);
 }
+.blok > * { max-width: 1180px; margin-inline: auto; }
+.intro { font-size: 1.15rem; color: var(--zacht); margin-top: 10px; margin-bottom: 28px; }
+#games { padding-top: 40px; }
 
-.kaart h2 {
-  font-family: var(--lettertype-titel);
-  font-size: 1.7rem;
-  letter-spacing: 1px;
-  color: var(--kleur-primair);
-  margin-bottom: 1rem;
+/* Games als spelhoezen */
+.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.game {
+  position: relative;
+  display: flex; align-items: flex-end;
+  min-height: 430px;
+  border-radius: 26px;
+  overflow: hidden;
+  color: #fff; text-decoration: none;
+  background: var(--blad);
+  box-shadow: 0 0 0 4px #1d6b2e, 0 18px 40px rgba(0, 0, 0, .5);
+  transition: transform .2s, box-shadow .2s;
 }
+.game-groot { grid-column: 1 / -1; min-height: clamp(400px, 44vw, 540px); }
+.game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .5s; }
+.game::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgba(2, 18, 7, .92) 88%); }
+.game:hover, .game:focus-visible { transform: translateY(-6px) rotate(-.4deg); box-shadow: 0 0 0 5px var(--gif), 0 26px 50px rgba(0, 0, 0, .6); }
+.game:hover img { transform: scale(1.06); }
+.game-tekst { position: relative; z-index: 1; padding: 24px; display: grid; gap: 10px; justify-items: start; }
+.game-tekst > span:not(.speel) { max-width: 34em; font-weight: 800; text-shadow: 0 2px 6px #000; }
+.game strong { font-size: clamp(1.5rem, 3vw, 2.1rem); text-shadow: 0 3px 0 #04130a; overflow-wrap: anywhere; }
+.game-groot strong { font-size: clamp(2rem, 6vw, 4rem); color: var(--goud); }
+.speel { margin-top: 4px; }
+.speel::before { content: ''; display: inline-block; margin-right: 10px; border: solid transparent; border-width: 8px 0 8px 13px; border-left-color: currentColor; vertical-align: -1px; }
 
-/* === PROFIEL === */
-.profiel-kaart { display: flex; gap: 1.5rem; align-items: center; }
-
-.profielfoto {
-  width: 120px;
-  height: 120px;
+/* Video's: bioscoop in de jungle */
+.blok-video { background: linear-gradient(var(--nacht), #0b3517 18%, #0b3517 82%, var(--nacht)); }
+.videos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.scherm { position: relative; border-radius: 22px; overflow: hidden; background: #000; box-shadow: 0 0 0 6px #021007, 0 0 0 9px var(--groen), 0 20px 44px rgba(0, 0, 0, .5); }
+.scherm video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.start {
+  position: absolute; inset: 0; margin: auto;
+  width: clamp(76px, 9vw, 108px); aspect-ratio: 1;
   border-radius: 50%;
-  object-fit: cover;
-  border: 5px solid var(--kleur-primair);
-  flex-shrink: 0;
-  box-shadow: 0 0 0 3px var(--kleur-accent), 0 4px 16px rgba(232,160,0,0.3);
+  background: var(--gif);
+  box-shadow: 0 0 0 10px rgba(141, 255, 47, .28), 0 10px 24px rgba(0, 0, 0, .5);
+  transition: transform .15s;
 }
+.start::before { content: ''; position: absolute; inset: 0; margin: auto; left: 10%; width: 0; height: 0; border: solid transparent; border-width: 19px 0 19px 31px; border-left-color: #06240c; }
+.start:hover { transform: scale(1.12); }
+.video h3 { margin: 26px 0 8px; }
+.video p { color: var(--zacht); }
 
-.over-mij p { line-height: 1.6; font-size: 1rem; }
-
-/* === GRAPJE VAN DE DAG === */
-.grapje-kaart {
-  background: linear-gradient(135deg, #fffbf0, #fff3cc);
-  border: 2px solid #ffd86e;
-}
-
-.grapje-kaart h2 { color: #b37200; }
-
-.grapje-teller {
-  font-size: 0.8rem;
-  color: #999;
-  margin-bottom: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.grapje-vraag {
-  font-family: var(--lettertype-titel);
-  font-size: 1.4rem;
-  letter-spacing: 0.5px;
-  line-height: 1.4;
-  margin-bottom: 1.25rem;
-  color: var(--kleur-tekst);
-}
-
-.onthul-knop, .willekeurig-knop {
-  display: inline-block;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 50px;
-  font-family: var(--lettertype-tekst);
-  font-size: 1rem;
-  font-weight: 900;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.onthul-knop {
-  background: var(--kleur-accent);
-  color: white;
-  box-shadow: 0 4px 12px rgba(230,57,70,0.35);
-}
-.onthul-knop:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(230,57,70,0.45); }
-
-.willekeurig-knop {
-  background: var(--kleur-primair);
-  color: white;
-  box-shadow: 0 4px 12px rgba(232,160,0,0.35);
-  margin-top: 1rem;
-}
-.willekeurig-knop:hover { transform: translateY(-2px); }
-
-.grapje-antwoord {
-  margin-top: 1.25rem;
-  padding: 1rem 1.25rem;
-  background: white;
-  border-radius: 12px;
-  border-left: 4px solid var(--kleur-accent);
-  font-family: var(--lettertype-titel);
-  font-size: 1.3rem;
-  letter-spacing: 0.5px;
-  color: #b30000;
-  animation: inFade 0.3s ease;
-}
-
-@keyframes inFade {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.verborgen { display: none; }
-
-/* === ILLUSIE VAN DE DAG === */
-.illusie-kaart {
-  background: linear-gradient(135deg, #1a1a2e, #2d2d4e);
-  color: #f0f0f0;
-  border: 2px solid #4a4a7a;
-}
-
-.illusie-kaart h2 {
-  color: #c8b8ff;
-}
-
-.illusie-naam {
-  font-family: var(--lettertype-titel);
-  font-size: 1.3rem;
-  letter-spacing: 1px;
-  color: #ffffff;
-  margin-bottom: 1rem;
-}
-
-.illusie-afbeelding-wrapper {
-  display: flex;
-  justify-content: center;
+/* Moppen: de slang vertelt */
+.blok-mop {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 40px;
   align-items: center;
-  min-height: 200px;
-  margin-bottom: 1.25rem;
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 1rem;
-  border: 2px solid rgba(255,255,255,0.15);
+  max-width: 1320px; margin-inline: auto;
+  padding-block: 40px 0;
+}
+.mopslang { width: 100%; max-width: 440px; align-self: end; transform-origin: 50% 100%; }
+.mopslang.lacht { animation: lachen .16s ease-in-out 8 alternate; }
+@keyframes lachen { to { transform: rotate(3deg) translateY(8px) scaleY(.98); } }
+.mop { margin: 0; padding-bottom: 60px; }
+.ballon {
+  position: relative;
+  margin: 22px 0 26px;
+  padding: 26px 28px;
+  border-radius: 28px;
+  background: #fbfff5; color: #0a2a12;
+}
+.ballon::before { content: ''; position: absolute; left: -26px; top: 46px; border: solid transparent; border-width: 14px 30px 20px 0; border-right-color: #fbfff5; }
+.teller { font-size: .9rem; color: #467050; font-weight: 800; }
+.mop-vraag { font-size: clamp(1.25rem, 2.4vw, 1.65rem); font-weight: 900; line-height: 1.35; margin-top: 6px; }
+.mop-antwoord { font: 400 clamp(1.25rem, 2.6vw, 1.75rem)/1.25 var(--kop); color: #0b7a2a; margin-top: 18px; animation: plop .3s ease; }
+@keyframes plop { from { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.05); } }
+
+/* Brein */
+#brein { background: linear-gradient(var(--diep), var(--nacht)); }
+.brein { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; margin-top: 28px; }
+.paneel { padding: 28px; border-radius: 26px; background: var(--blad); }
+.illusie-naam { font-weight: 900; font-size: 1.2rem; color: var(--goud); margin-top: 8px; }
+.illusie-beeld { display: grid; place-items: center; min-height: 230px; margin: 16px 0; padding: 14px; border-radius: 18px; background: #fff; }
+.illusie-beeld img { max-height: 270px; object-fit: contain; }
+.illusie-emoji { font-size: 5rem; }
+.illusie-vraag { font-weight: 800; font-size: 1.1rem; margin-bottom: 18px; }
+.illusie-uitleg { padding: 16px 18px; border-radius: 16px; background: var(--nacht); margin-bottom: 18px; }
+.lab strong { color: var(--goud); }
+
+/* Over mij */
+.over { display: flex; align-items: center; justify-content: center; gap: clamp(24px, 5vw, 64px); }
+.over > * { margin: 0; }
+.over > div { max-width: 560px; }
+.over p { margin: 14px 0 18px; font-size: 1.1rem; }
+.owen { width: clamp(170px, 26vw, 300px); border-radius: 50%; box-shadow: 0 0 0 8px var(--gif), 0 0 0 16px var(--blad); flex: none; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+.chips li { padding: 8px 16px; border-radius: 12px; background: var(--blad); font-weight: 800; }
+
+footer {
+  display: grid; align-items: end;
+  min-height: clamp(180px, 34vw, 520px);
+  background: linear-gradient(transparent 55%, rgba(2, 12, 5, .9)), url(beeld/bladeren.webp) 50% 100% / max(100%, 760px) auto no-repeat;
+  text-align: center;
+  padding: 18px 18px 26px;
+  font-weight: 800; text-shadow: 0 2px 6px #000;
 }
 
-.illusie-afbeelding {
-  max-width: 100%;
-  max-height: 260px;
-  border-radius: 8px;
-  object-fit: contain;
+/* ---------- Slangenjacht ---------- */
+.blok > .babyslang {
+  position: absolute; z-index: 1;
+  width: 64px; margin: 0; padding: 4px;
+  opacity: .78; filter: brightness(.62);
+  transition: transform .2s, opacity .2s, filter .2s;
+}
+.babyslang:hover, .babyslang.gevonden { opacity: 1; filter: none; }
+.babyslang:hover { transform: scale(1.15) rotate(-6deg); }
+.babyslang.gevonden { animation: plop .4s; }
+[data-slang="1"] { right: 3vw; top: 70px; }
+[data-slang="2"] { left: 46%; bottom: 14px; }
+[data-slang="3"] { right: 6vw; bottom: 16px; }
+[data-slang="4"] { right: 9vw; top: 56px; }
+[data-slang="5"] { left: 5vw; bottom: 0; }
+
+.jacht {
+  position: fixed; z-index: 20; right: 14px; bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+  min-height: 52px; padding: 6px 16px 6px 8px;
+  border-radius: 18px;
+  background: var(--diep); box-shadow: 0 0 0 3px var(--groen), 0 8px 20px rgba(0, 0, 0, .5);
+  font: 400 1rem/1 var(--kop);
+}
+.jacht img { width: 40px; }
+.melding {
+  position: fixed; z-index: 21; right: 14px; bottom: 80px;
+  max-width: min(320px, calc(100vw - 28px));
+  padding: 14px 18px; border-radius: 18px 18px 4px 18px;
+  background: var(--goud); color: #2b1f00; font-weight: 900;
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.melding.aan { opacity: 1; visibility: visible; transform: none; }
+.regen { position: fixed; z-index: 30; top: -90px; width: 70px; pointer-events: none; animation: vallen linear forwards; }
+@keyframes vallen { to { transform: translateY(calc(100vh + 200px)) rotate(540deg); } }
+
+/* ---------- Kleinere schermen ---------- */
+@media (max-width: 760px) {
+  .hero { min-height: min(720px, 92svh); padding-bottom: 56px; }
+  .naam { font-size: 28.5vw; }
+  .titel { font-size: 7.6vw; }
+  footer { padding-bottom: 84px; min-height: 260px; }
+  .hero-jungle { background-position: 0 0, 50% 0; }
+  .tak { width: 112vw; right: -26vw; top: 0; }
+  .sis { top: 50vw; right: auto; left: 34vw; border-radius: 4px 20px 20px 20px; transform-origin: 0 0; }
+  .knop { padding: 13px 20px; font-size: 1rem; }
+  .games, .videos, .brein { grid-template-columns: minmax(0, 1fr); }
+  .game { min-height: 400px; }
+  .game-groot { min-height: 440px; }
+  .videos { gap: 44px; }
+  .blok-mop { grid-template-columns: minmax(0, 1fr); }
+  .mopslang { order: 2; width: 74%; justify-self: center; margin-top: 12px; }
+  .mop { padding-bottom: 0; }
+  .ballon::before { left: 46%; top: auto; bottom: -26px; border-width: 30px 18px 0 14px; border-color: #fbfff5 transparent transparent; }
+  .mop .knop { margin-bottom: 8px; }
+  .over { flex-direction: column; text-align: center; padding-bottom: 80px; }
+  .chips { justify-content: center; }
+  .blok > .babyslang { width: 54px; }
+  [data-slang="1"] { top: 26px; }
+  [data-slang="2"] { left: 70%; bottom: 0; }
+  [data-slang="4"] { right: 4vw; top: 14px; }
 }
 
-.illusie-emoji-fallback {
-  font-size: 5rem;
-  animation: pulsen-zacht 2s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@keyframes pulsen-zacht {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50%       { transform: scale(1.1); opacity: 0.7; }
-}
-
-.illusie-beschrijving {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #e0d0ff;
-  margin-bottom: 1.25rem;
-  line-height: 1.5;
-}
-
-.illusie-onthul-knop, .illusie-willekeurig-knop {
-  display: inline-block;
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 50px;
-  font-family: var(--lettertype-tekst);
-  font-size: 1rem;
-  font-weight: 900;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.illusie-onthul-knop {
-  background: #7b5ea7;
-  color: white;
-  box-shadow: 0 4px 14px rgba(123,94,167,0.5);
-}
-.illusie-onthul-knop:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(123,94,167,0.6); }
-
-.illusie-willekeurig-knop {
-  background: #4a4a7a;
-  color: #c8b8ff;
-  margin-top: 1rem;
-}
-.illusie-willekeurig-knop:hover { transform: translateY(-2px); }
-
-.illusie-uitleg {
-  margin-top: 1.25rem;
-  padding: 1rem 1.25rem;
-  background: rgba(255,255,255,0.07);
-  border-radius: 12px;
-  border-left: 4px solid #7b5ea7;
-  font-size: 0.95rem;
-  line-height: 1.65;
-  color: #e8e0ff;
-}
-
-/* === FAVORIETEN === */
-.favorieten-lijst { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
-.favorieten-lijst li {
-  background: var(--kleur-achtergrond);
-  border-radius: 12px;
-  padding: 0.6rem 1rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-/* === BREIN LAB === */
-.breinlab-sectie { text-align: center; }
-.breinlab-knop {
-  display: inline-block;
-  padding: 0.5rem 1.2rem;
-  border: 2px dashed #ccc;
-  border-radius: 30px;
-  font-family: var(--lettertype-tekst);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #999;
-  text-decoration: none;
-  transition: border-color 0.2s, color 0.2s;
-}
-.breinlab-knop:hover { border-color: #e8a000; color: #e8a000; }
-
-/* === FOOTER === */
-footer { text-align: center; padding: 1.5rem; font-size: 0.85rem; color: #999; }
-
-/* === MOBIEL === */
-@media (max-width: 480px) {
-  .profiel-kaart { flex-direction: column; text-align: center; }
-  .profielfoto { width: 100px; height: 100px; }
-}
-
-/* --- Film "De Niet-Pannenkoek" --- */
-.film-kaart { text-align: center; }
-.film-video {
-  width: 100%;
-  max-width: 640px;
-  border-radius: var(--rand-radius, 16px);
-  display: block;
-  margin: 0.6rem auto 0;
-  box-shadow: 0 6px 20px rgba(0,0,0,.18);
-  background: #000;
-}
-.film-tekst { margin: 0 auto 0.4rem; max-width: 640px; }
-
-/* --- Supervrienden, het spel van Owen en Jake --- */
-.super-kaart { text-align: center; }
-.super-tekst { margin: 0 auto 0.9rem; max-width: 640px; }
-.super-knop {
-  display: inline-block;
-  padding: 0.85rem 1.8rem;
-  border-radius: 999px;
-  background: linear-gradient(#ffe08a, #ffc94a 45%, #e5a01c);
-  color: #2a1c00;
-  font-family: var(--lettertype-kop, var(--lettertype-tekst));
-  font-size: 1.1rem;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 6px 18px rgba(229,160,28,.4);
-  transition: transform .15s, box-shadow .15s;
-}
-.super-knop:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(229,160,28,.5); }
-
-/* Planeetmakers */
-.planeet-kaart { text-align: center; }
-.planeet-tekst { margin: 0 auto 0.9rem; max-width: 640px; }
-.planeet-knop {
-  display: inline-block;
-  padding: 0.85rem 1.8rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #3a1c71, #5b5bd6 55%, #2bb3c0);
-  color: #ffffff;
-  font-size: 1.1rem;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: 0 6px 18px rgba(91, 91, 214, 0.4);
-  transition: transform .15s, box-shadow .15s;
-}
-.planeet-knop:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(91, 91, 214, 0.5); }
-.planeet-knop:active { transform: scale(0.97); }
+/* Kleine hoezen: het plaatje bovenin, de tekst eronder */
+.games .game:not(.game-groot) img, .lab img { height: 66%; }
+.games .game:not(.game-groot)::after, .lab::after { background: linear-gradient(transparent 34%, var(--blad) 65%); }

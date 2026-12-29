@@ -4,121 +4,171 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Owen de Moppenkoning</title>
+  <meta name="description" content="De jungle van Owen: zelfgemaakte games, video's en de beste moppen.">
+  <meta name="theme-color" content="#04130a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="preload" as="image" href="beeld/jungle.webp">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header>
-    <div class="emoji-rij" aria-hidden="true">😂 👑 🤣 😂 👑 🤣 😂 👑 🤣 😂 👑 🤣</div>
-    <h1>Owen de Moppenkoning!</h1>
-    <p class="tagline">De beste grappen van het hele internet</p>
+  <header class="hero">
+    <div class="hero-jungle" aria-hidden="true"></div>
+    <div class="vuurvliegjes" id="vuurvliegjes" aria-hidden="true"></div>
+
+    <div class="hero-tekst">
+      <h1><span class="naam">Owen</span> <span class="titel">de Moppenkoning</span></h1>
+      <p class="tagline">Welkom in mijn jungle vol games, video's en slechte grappen. Pas op voor de slangen!</p>
+      <nav class="hero-knoppen" aria-label="Snel naar">
+        <a class="knop" href="#games">Games</a>
+        <a class="knop" href="#videos">Video's</a>
+        <a class="knop knop-licht" href="#moppen">Moppen</a>
+      </nav>
+    </div>
+
+    <button class="tak" id="grote-slang" type="button" aria-label="Aai de slang">
+      <img src="beeld/slang-tak.webp" width="1500" height="727" alt="Een grote groene slang op een tak">
+    </button>
+    <p class="sis" id="sis" role="status"></p>
   </header>
 
   <main>
 
-    <!-- FOTO & OVER MIJ -->
-    <section class="kaart profiel-kaart">
-      <img src="photo.jpeg" alt="Owen" class="profielfoto">
-      <div class="over-mij">
-        <h2>Over mij</h2>
-        <p>Hoi! Ik ben Owen de Moppenkoning. Ik ben 8 jaar en ik maak de beste grappen van de hele wereld. Geloof je me niet? Kijk maar hieronder! 👇</p>
+    <!-- GAMES -->
+    <section class="blok" id="games">
+      <h2>Mijn games</h2>
+      <p class="intro">Zelf bedacht, samen met papa en Jake gemaakt. Kies er een en spelen maar!</p>
+      <div class="games">
+        <a class="game game-groot" href="/fossil-diggers/">
+          <img src="beeld/game-fossil.webp" width="1200" height="675" alt="" loading="lazy">
+          <span class="game-tekst">
+            <strong>Fossil Diggers</strong>
+            <span>Mijn eigen graafspel! Hak stenen kapot, vind fossielen en edelstenen en bouw je eigen museum.</span>
+            <span class="speel">Spelen</span>
+          </span>
+        </a>
+        <a class="game" href="/supervrienden/game/">
+          <img src="beeld/game-supervrienden.webp" width="1000" height="563" alt="" loading="lazy">
+          <span class="game-tekst">
+            <strong>Supervrienden</strong>
+            <span>Land op een vreemde planeet, zoek eieren, broed wezens uit en bouw je eigen dorp.</span>
+            <span class="speel">Spelen</span>
+          </span>
+        </a>
+        <a class="game" href="/planeten/">
+          <img src="beeld/game-planeet.webp" width="1000" height="563" alt="" loading="lazy">
+          <span class="game-tekst">
+            <strong>Planeetmakers</strong>
+            <span>Bouw je eigen planeet met wezens die je zelf tekent. Ze leven door als jij weg bent!</span>
+            <span class="speel">Spelen</span>
+          </span>
+        </a>
       </div>
+      <button class="babyslang" data-slang="1" type="button" aria-label="Verstopt slangetje"><img src="beeld/babyslang.webp" alt="" loading="lazy"></button>
     </section>
 
-    <!-- OWEN REAGEERT TV -->
-    <section class="kaart film-kaart">
-      <h2>📺 Owen Reageert TV</h2>
-      <p class="film-tekst">Dit is het begin van mijn eigen programma! Er zit een klok in, een kunstgebit, een haai die moet poepen en ikzelf met een zwaard. Zet je geluid aan!</p>
-      <video class="film-video" controls playsinline preload="none" poster="owen-reageert-tv-poster.jpg">
-        <source src="owen-reageert-tv.mp4" type="video/mp4">
-        Je browser kan deze video niet afspelen.
-      </video>
-    </section>
-
-    <!-- ONZE FILM -->
-    <section class="kaart film-kaart">
-      <h2>🎬 Onze film: De Niet-Pannenkoek</h2>
-      <p class="film-tekst">Papa, Jake en ik gingen pannenkoeken bakken. Nou ja, "pannenkoeken". Er ging van alles mis en het werd hilarisch. Zet 'm aan en lach mee!</p>
-      <video class="film-video" controls playsinline preload="none" poster="film-poster.jpg">
-        <source src="de-niet-pannenkoek.mp4" type="video/mp4">
-        Je browser kan deze video niet afspelen.
-      </video>
-    </section>
-
-    <!-- GRAPJE VAN DE DAG -->
-    <section class="kaart grapje-kaart">
-      <h2>😂 Grapje van de dag</h2>
-      <p class="grapje-teller" id="grapje-teller">Grap #1</p>
-      <p class="grapje-vraag" id="grapje-vraag">Laden...</p>
-      <button class="onthul-knop" id="onthul-knop">Laat me de grap zien! 👇</button>
-      <p class="grapje-antwoord verborgen" id="grapje-antwoord"></p>
-      <button class="willekeurig-knop verborgen" id="willekeurig-knop">Nog een grapje! 🎲</button>
-    </section>
-
-    <!-- ILLUSIE VAN DE DAG -->
-    <section class="kaart illusie-kaart">
-      <h2>👁️ Illusie van de dag</h2>
-      <p class="illusie-naam" id="illusie-naam">Laden...</p>
-      <div class="illusie-afbeelding-wrapper">
-        <img class="illusie-afbeelding verborgen" id="illusie-afbeelding" alt="">
-        <div class="illusie-emoji-fallback" id="illusie-emoji">👁️</div>
+    <!-- VIDEO'S -->
+    <section class="blok blok-video" id="videos">
+      <h2>Mijn video's</h2>
+      <p class="intro">Popcorn erbij, geluid aan.</p>
+      <div class="videos">
+        <article class="video">
+          <div class="scherm">
+            <video controls playsinline preload="none" poster="owen-reageert-tv-poster.jpg">
+              <source src="owen-reageert-tv.mp4" type="video/mp4">
+              Je browser kan deze video niet afspelen.
+            </video>
+            <button class="start" type="button" aria-label="Speel Owen Reageert TV af"></button>
+          </div>
+          <h3>Owen Reageert TV</h3>
+          <p>Het begin van mijn eigen programma! Met een klok, een kunstgebit, een haai die moet poepen en ikzelf met een zwaard.</p>
+        </article>
+        <article class="video">
+          <div class="scherm">
+            <video controls playsinline preload="none" poster="film-poster.jpg">
+              <source src="de-niet-pannenkoek.mp4" type="video/mp4">
+              Je browser kan deze video niet afspelen.
+            </video>
+            <button class="start" type="button" aria-label="Speel De Niet-Pannenkoek af"></button>
+          </div>
+          <h3>De Niet-Pannenkoek</h3>
+          <p>Papa, Jake en ik gingen pannenkoeken bakken. Nou ja, "pannenkoeken". Er ging van alles mis.</p>
+        </article>
       </div>
-      <p class="illusie-beschrijving" id="illusie-beschrijving"></p>
-      <button class="illusie-onthul-knop" id="illusie-onthul-knop">Zie je het? Klik voor de uitleg! 🧠</button>
-      <p class="illusie-uitleg verborgen" id="illusie-uitleg"></p>
-      <button class="illusie-willekeurig-knop verborgen" id="illusie-willekeurig-knop">Nog een illusie! 🔮</button>
+      <button class="babyslang" data-slang="2" type="button" aria-label="Verstopt slangetje"><img src="beeld/babyslang.webp" alt="" loading="lazy"></button>
     </section>
 
-    <!-- FAVORIETEN -->
-    <section class="kaart">
-      <h2>⭐ Mijn favorieten</h2>
-      <ul class="favorieten-lijst">
-        <li>😂 Grapjes maken</li>
-        <li>📚 Lezen</li>
-        <li>🎮 Gamen</li>
-        <li>👑 Moppenkoning zijn</li>
-      </ul>
+    <!-- MOPPEN -->
+    <section class="blok blok-mop" id="moppen">
+      <img class="mopslang" id="mopslang" src="beeld/mopslang.webp" width="760" height="1007" alt="Lachende slang met een gouden kroon" loading="lazy">
+      <div class="mop">
+        <h2>Mop van de dag</h2>
+        <div class="ballon">
+          <p class="teller" id="grapje-teller">Grap #1</p>
+          <p class="mop-vraag" id="grapje-vraag">Laden...</p>
+          <p class="mop-antwoord verborgen" id="grapje-antwoord" aria-live="polite"></p>
+        </div>
+        <button class="knop" id="onthul-knop" type="button">Vertel op!</button>
+        <button class="knop verborgen" id="willekeurig-knop" type="button">Nog een mop</button>
+      </div>
+      <button class="babyslang" data-slang="3" type="button" aria-label="Verstopt slangetje"><img src="beeld/babyslang.webp" alt="" loading="lazy"></button>
     </section>
 
-    <!-- SUPERVRIENDEN -->
-    <section class="kaart super-kaart">
-      <h2>🪐 Supervrienden en het geheim van de baas</h2>
-      <p class="super-tekst">Het spel dat Jake en ik zelf bedacht hebben. Je landt op een vreemde
-      planeet, zoekt eieren in de jungle, broedt wezens uit en bouwt je eigen dorp. Er is een plek
-      voor mij alleen, een plek voor Jake alleen, en een plek om samen te spelen.</p>
-      <a class="super-knop" href="/supervrienden/game/">▶&nbsp; Start Supervrienden</a>
+    <!-- ILLUSIE + BREIN LAB -->
+    <section class="blok" id="brein">
+      <h2>Hou je hersens vast</h2>
+      <div class="brein">
+        <article class="paneel illusie">
+          <h3>Illusie van de dag</h3>
+          <p class="illusie-naam" id="illusie-naam">Laden...</p>
+          <div class="illusie-beeld">
+            <img class="verborgen" id="illusie-afbeelding" alt="">
+            <div class="illusie-emoji" id="illusie-emoji">👁️</div>
+          </div>
+          <p class="illusie-vraag" id="illusie-beschrijving"></p>
+          <p class="illusie-uitleg verborgen" id="illusie-uitleg" aria-live="polite"></p>
+          <button class="knop" id="illusie-onthul-knop" type="button">Hoe kan dat?</button>
+          <button class="knop verborgen" id="illusie-willekeurig-knop" type="button">Nog een illusie</button>
+        </article>
+        <a class="game lab" href="/breinlab/">
+          <img src="beeld/breinlab.webp" width="800" height="450" alt="" loading="lazy">
+          <span class="game-tekst">
+            <strong>Mijn Brein Lab</strong>
+            <span>Hoe werkt mijn hoofd eigenlijk? Professor Vonk legt het uit.</span>
+            <span class="speel">Naar het lab</span>
+          </span>
+        </a>
+      </div>
+      <button class="babyslang" data-slang="4" type="button" aria-label="Verstopt slangetje"><img src="beeld/babyslang.webp" alt="" loading="lazy"></button>
     </section>
 
-    <!-- FOSSIL DIGGERS -->
-    <section class="kaart super-kaart">
-      <h2>🦴 Fossil Diggers</h2>
-      <p class="super-tekst">Mijn eigen graafspel! Hak stenen kapot, vind fossielen en zelfs edelstenen,
-      en bouw je eigen museum. Begin op zolder en maak er een wereldberoemd paleis van, met echte bezoekers.</p>
-      <a class="super-knop" href="/fossil-diggers/">⛏️&nbsp; Start Fossil Diggers</a>
-    </section>
-
-    <!-- PLANEETMAKERS -->
-    <section class="kaart planeet-kaart">
-      <h2>🌍 Mijn eigen planeet</h2>
-      <p class="planeet-tekst">Ik bouw mijn eigen planeet, met zee, bergen, bossen en wezens die ik zelf
-      teken. Ze leven echt verder, ook als ik er niet ben. Misschien bouwen ze ooit een raket!</p>
-      <a class="planeet-knop" href="/planeten/">🪐&nbsp; Naar mijn planeet</a>
-    </section>
-
-    <!-- BREIN LAB -->
-    <section class="breinlab-sectie">
-      <a href="/breinlab/" class="breinlab-knop">🔬 Mijn Brein Lab</a>
+    <!-- OVER MIJ -->
+    <section class="blok over" id="over">
+      <img class="owen" src="beeld/owen.jpg" width="420" height="420" alt="Owen lacht" loading="lazy">
+      <div>
+        <h2>Dit ben ik</h2>
+        <p>Hoi! Ik ben Owen de Moppenkoning. Ik ben 8 jaar en ik maak de beste grappen van de hele wereld. Geloof je me niet? Dan heb je de moppen nog niet gelezen.</p>
+        <ul class="chips" aria-label="Mijn favorieten">
+          <li>Grapjes maken</li><li>Gamen</li><li>Slangen</li><li>Lezen</li>
+        </ul>
+      </div>
+      <button class="babyslang" data-slang="5" type="button" aria-label="Verstopt slangetje"><img src="beeld/babyslang.webp" alt="" loading="lazy"></button>
     </section>
 
   </main>
 
   <footer>
-    <p>Gemaakt door Owen de Moppenkoning en papa &nbsp;•&nbsp; 2026 👑</p>
+    <p>Gemaakt door Owen de Moppenkoning en papa, 2026</p>
   </footer>
+
+  <button class="jacht" id="jacht" type="button" aria-label="Slangenjacht: uitleg">
+    <img src="beeld/babyslang.webp" alt=""><span id="jacht-teller">0 / 5</span>
+  </button>
+  <p class="melding" id="melding" role="status"></p>
 
   <script type="module" src="main.js"></script>
 </body>
